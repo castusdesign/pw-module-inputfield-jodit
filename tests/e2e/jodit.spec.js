@@ -33,11 +33,6 @@ async function login(page) {
 async function openEditor(page, pageId) {
   await page.goto(`/processwire/page/edit/?id=${pageId}`);
   await expect(page.locator('#Inputfield_body.InputfieldJoditLoaded')).toBeAttached();
-  // The module marks the textarea loaded as soon as Jodit.make() returns, but
-  // Jodit finishes initialising later: in iframe mode it waits for the iframe to
-  // load, then runs its plugins' afterInit hooks before it's ready. Typing before
-  // then can be lost, which made "typed text is saved" flaky.
-  await page.waitForFunction(() => /** @type {any} */ (window).jQuery('#Inputfield_body').data('jodit')?.isReady);
 }
 
 const bodyFrame = (page) => page.frameLocator('#wrap_Inputfield_body .jodit-wysiwyg_iframe');

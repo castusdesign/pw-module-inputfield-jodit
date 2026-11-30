@@ -163,7 +163,7 @@ var InputfieldJodit = {
 		var $textarea = jQuery(textarea);
 		var editor = $textarea.data('jodit');
 		if(!editor) return;
-		editor.synchronizeValues();
+		editor.setEditorValue(); // not synchronizeValues(), which is throttled (see syncAll)
 		editor.destruct();
 		$textarea.removeClass(this.cls.loaded).removeData('jodit');
 	},
@@ -181,7 +181,10 @@ var InputfieldJodit = {
 	syncAll: function() {
 		jQuery('textarea.' + this.cls.loaded).each(function() {
 			var editor = jQuery(this).data('jodit');
-			if(editor) editor.synchronizeValues();
+			// setEditorValue() writes the textarea now. synchronizeValues() is throttled
+			// (100ms): a call within 100ms of Jodit's own sync on a click or keystroke is
+			// deferred, so the form would be submitted with the textarea's old value.
+			if(editor) editor.setEditorValue();
 		});
 	},
 
