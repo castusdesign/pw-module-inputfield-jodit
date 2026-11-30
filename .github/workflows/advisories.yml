@@ -1,0 +1,54 @@
+name: Jodit Advisories
+
+# Weekly check of the bundled Jodit against advisories Jodit publishes on its own
+# repository, which can take weeks to reach the GitHub Advisory Database that
+# Dependabot and npm audit use (scripts/check-jodit-advisories.js). Also runs
+# npm audit, for anything that has reached it. Read-only: no secrets, and no
+# write access.
+
+on:
+  schedule:
+    # 06:30 Monday, before the weekly security round
+    - cron: '30 6 * * 1'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'jodit/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'scripts/check-jodit-advisories.js'
+      - '.github/workflows/advisories.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  advisories:
+    name: Check bundled Jodit for advisories
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Jodit's own published advisories
+        id: upstream
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: npm run check-jodit-advisories
+
+      - name: npm audit (GitHub Advisory Database)
+        id: audit
+        continue-on-error: true
+        run: npm audit --package-lock-only --omit=dev
+
+      - name: Fail if either check failed
+        if: steps.upstream.outcome == 'failure' || steps.audit.outcome == 'failure'
+        run: |
+          echo "::error::The bundled Jodit is affected by a published advisory, or a check couldn't complete. See the steps above and the job summary."
+          exit 1
