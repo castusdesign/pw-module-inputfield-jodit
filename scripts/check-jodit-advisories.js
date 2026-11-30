@@ -18,14 +18,29 @@ const UPSTREAM = 'xdan/jodit';
 const PACKAGE = 'jodit';
 const root = path.join(__dirname, '..');
 
+/**
+ * Parses a semver-like version. Missing parts are zero, so GitHub's all-versions
+ * range ">= 0" works, and a prerelease ("4.21.1-rc.1") is kept for ordering.
+ */
 function parseVersion(v) {
-  const m = /^v?(\d+)\.(\d+)\.(\d+)/.exec(String(v).trim());
+  const m = /^v?(\d+)(?:\.(\d+))?(?:\.(\d+))?(?:-([0-9A-Za-z.-]+))?(?:\+\S*)?$/.exec(String(v).trim());
   if (!m) throw new Error(`Can't parse version "${v}"`);
-  return m.slice(1, 4).map(Number);
+  return { core: [m[1], m[2] || 0, m[3] || 0].map(Number), pre: m[4] ? m[4].split('.') : [] };
 }
 
+/** Semver precedence: a prerelease sorts before its release; identifiers compare numerically or as text. */
 function compare(a, b) {
-  for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] - b[i];
+  for (let i = 0; i < 3; i++) if (a.core[i] !== b.core[i]) return a.core[i] - b.core[i];
+  if (!a.pre.length || !b.pre.length) return b.pre.length - a.pre.length;
+  for (let i = 0; i < Math.max(a.pre.length, b.pre.length); i++) {
+    const x = a.pre[i], y = b.pre[i];
+    if (x === undefined) return -1;
+    if (y === undefined) return 1;
+    const xn = /^\d+$/.test(x), yn = /^\d+$/.test(y);
+    if (xn && yn) { if (Number(x) !== Number(y)) return Number(x) - Number(y); }
+    else if (xn !== yn) return xn ? -1 : 1;
+    else if (x !== y) return x < y ? -1 : 1;
+  }
   return 0;
 }
 
@@ -49,15 +64,17 @@ function inRange(version, range) {
 async function fetchAdvisories() {
   const headers = { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
   if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
+  // Cursor pagination: this endpoint ignores `page`, so follow the Link header's rel="next".
+  let url = `https://api.github.com/repos/${UPSTREAM}/security-advisories?state=published&per_page=100`;
   const all = [];
-  for (let page = 1; ; page++) {
-    const url = `https://api.github.com/repos/${UPSTREAM}/security-advisories?state=published&per_page=100&page=${page}`;
+  while (url) {
     const res = await fetch(url, { headers });
     if (!res.ok) throw new Error(`GET ${url}: ${res.status} ${await res.text()}`);
-    const batch = await res.json();
-    all.push(...batch);
-    if (batch.length < 100) return all;
+    all.push(...(await res.json()));
+    const next = /<([^>]+)>;\s*rel="next"/.exec(res.headers.get('link') || '');
+    url = next ? next[1] : null;
   }
+  return all;
 }
 
 async function main() {
