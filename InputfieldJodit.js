@@ -16,7 +16,8 @@ var InputfieldJodit = {
 	// Plugins that call out, brand, or duplicate what pwimage/pwlink do
 	disablePlugins: [
 		'ai-assistant', 'powered-by-jodit', 'speech-recognize', 'about', 'debug',
-		'print', 'file', 'video', 'image', 'image-properties', 'drag-and-drop'
+		'print', 'file', 'video', 'image', 'image-properties', 'drag-and-drop',
+		'add-new-line'
 	],
 
 	labels: function() {
