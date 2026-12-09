@@ -16,7 +16,7 @@
     "jodit": "4.21.1"
   },
   "devDependencies": {
-    "@playwright/test": "1.63.0",
+    "@playwright/test": "1.65.2",
     "typescript": "7.0.2"
   }
 }
