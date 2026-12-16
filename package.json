@@ -13,7 +13,7 @@
     "typecheck": "tsc -p ."
   },
   "dependencies": {
-    "jodit": "4.21.1"
+    "jodit": "4.22.0"
   },
   "devDependencies": {
     "@playwright/test": "1.63.0",
